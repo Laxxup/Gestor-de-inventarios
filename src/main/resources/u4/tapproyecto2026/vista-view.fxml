@@ -26,14 +26,15 @@
           <Menu fx:id="menuReportes" mnemonicParsing="false" text="Reportes">
             <items>
               <MenuItem fx:id="exportPdfItem" mnemonicParsing="false" onAction="#onExportarPdfClick" text="Exportar a PDF" />
+                  <MenuItem fx:id="exportExcelItem" mnemonicParsing="false" onAction="#onExportarExcelClick" text="Exportar a Excel" />
             </items>
           </Menu>
-            <Menu fx:id="ventasMenu" mnemonicParsing="false" onAction="#onClickVentas" text="Ventas">
+            <Menu fx:id="ventasMenu" mnemonicParsing="false" text="Ventas">
               <items>
                 <MenuItem fx:id="goToVentasMenu" mnemonicParsing="false" onAction="#onClickGotoVentas" text="Ir a Ventas..." />
               </items>
             </Menu>
-            <Menu fx:id="aboutMenu" mnemonicParsing="false" onAction="#onAboutClick" text="About">
+            <Menu fx:id="aboutMenu" mnemonicParsing="false" text="About">
               <items>
                 <MenuItem fx:id="aboutusMenuItem" mnemonicParsing="false" onAction="#onClickAboutUs" text="Sobre Nosotros..." />
               </items>
@@ -58,7 +59,7 @@
             <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
          </padding>
          <children>
-            <Label fx:id="label_titleGestion" text="Gestión de Productos" textAlignment="CENTER" wrapText="true">
+            <Label fx:id="label_titleGestion" styleClass="titulo" text="Gestión de Productos" textAlignment="CENTER" wrapText="true">
                <font>
                   <Font name="System Bold" size="12.0" />
                </font>

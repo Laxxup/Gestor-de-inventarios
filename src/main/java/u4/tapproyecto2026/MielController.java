@@ -1,6 +1,9 @@
 package u4.tapproyecto2026;
 
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -10,21 +13,20 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
-import java.sql.*;
 
-import com.itextpdf.kernel.pdf.PdfDocument;
-import com.itextpdf.kernel.pdf.PdfWriter;
-import com.itextpdf.layout.Document;
-import com.itextpdf.layout.element.Paragraph;
-import com.itextpdf.layout.element.Table;
-import com.itextpdf.layout.properties.UnitValue;
+import javafx.stage.*;
 import u4.tapproyecto2026.model.Producto;
+import u4.tapproyecto2026.service.ExcelService;
+import u4.tapproyecto2026.service.PdfService;
+import u4.tapproyecto2026.service.ProductoService;
+import u4.tapproyecto2026.util.WindowManager;
 
 public class MielController {
 
@@ -89,205 +91,98 @@ public class MielController {
 
     private ObservableList<Producto> listaMiel = FXCollections.observableArrayList();
 
+    // ************* //
+
+    private ProductoService service = new ProductoService();
+
+    public void cargarTabla() {
+        listaMiel.setAll(service.listar());
+    }
+
     @FXML
     public void initialize() {
-        // El nombre entre comillas debe ser el nombre del ATRIBUTO en tu clase Producto.java
         colID.setCellValueFactory(new PropertyValueFactory<>("id"));
         colNombre.setCellValueFactory(new PropertyValueFactory<>("nombre"));
         colCategoria.setCellValueFactory(new PropertyValueFactory<>("categoria"));
         colPrecio.setCellValueFactory(new PropertyValueFactory<>("precio"));
         colStock.setCellValueFactory(new PropertyValueFactory<>("stock"));
 
-        // Cargar los datos al abrir el programa
-        consultarBaseDatos();
+        tablaProductos.setItems(listaMiel);
 
-        // Configurar el combo de categorías
-        cmbCategoria.setItems(FXCollections.observableArrayList("Miel de Azahar", "Miel de Mezquite", "Propóleo", "Polen", "Jalea Real"));
+        cmbCategoria.setItems(FXCollections.observableArrayList(
+                "Miel de Azahar", "Miel de Mezquite", "Propóleo", "Polen", "Jalea Real"
+        ));
+
+        tablaProductos.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+
+        cargarTabla();
     }
 
     // --- Métodos de Acción (Eventos de los botones) ---
 
     @FXML
     private void onInsertarClick() {
-        // 1. Validar que los campos no estén vacíos antes de intentar nada
-        if (txtNombre.getText().isEmpty() || txtPrecio.getText().isEmpty() ||
-                txtStock.getText().isEmpty() || cmbCategoria.getValue() == null) {
-            System.out.println("Error: Todos los campos son obligatorios.");
-            return;
-        }
-
-        Connection conexion = null;
-        Statement instruccion = null;
-
         try {
-            // 2. Obtener y convertir datos
-            String nombre = txtNombre.getText();
-            String categoria = cmbCategoria.getValue();
-            double precio = Double.parseDouble(txtPrecio.getText());
-            int stock = Integer.parseInt(txtStock.getText());
+            service.insertar(
+                    txtNombre.getText(),
+                    cmbCategoria.getValue(),
+                    Double.parseDouble(txtPrecio.getText()),
+                    Integer.parseInt(txtStock.getText())
+            );
 
-            // 3. Conectar y ejecutar
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            conexion = DriverManager.getConnection("jdbc:mysql://localhost/miel", "root", "apples_123");
+            limpiarCampos();
+            cargarTabla();
 
-            String sql = "INSERT INTO productos (nombre, categoria, precio, stock) VALUES ("
-                    + "'" + nombre + "', "
-                    + "'" + categoria + "', "
-                    + precio + ", "
-                    + stock + ")";
-
-            instruccion = conexion.createStatement();
-            instruccion.execute(sql);
-
-            System.out.println("Producto guardado con éxito");
-
-            // 4. Limpiar campos y refrescar la tabla
-            txtNombre.clear();
-            txtPrecio.clear();
-            txtStock.clear();
-            consultarBaseDatos();
-
-        } catch (NumberFormatException e) {
-            System.out.println("Error: Ingresa solo números válidos en Precio y Stock.");
         } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                if (instruccion != null) instruccion.close();
-                if (conexion != null) conexion.close();
-            } catch (SQLException ex) {
-                ex.printStackTrace();
-            }
-        }
-    }
-
-    public void consultarBaseDatos() {
-        // 1. Limpiar la lista para evitar duplicados
-        listaMiel.clear();
-
-        String sql = "SELECT * FROM productos"; // Revisa que el nombre de tu tabla sea correcto
-
-        try (Connection conexion = DriverManager.getConnection("jdbc:mysql://localhost/miel", "root", "apples_123");
-             Statement instruccion = conexion.createStatement();
-             ResultSet resultado = instruccion.executeQuery(sql)) {
-
-            while (resultado.next()) {
-                // 2. Crear el objeto Producto con los datos de la fila actual
-                // IMPORTANTE: Los nombres entre comillas deben ser los de las COLUMNAS en MySQL
-                Producto p = new Producto(
-                        resultado.getInt("id_productos"),
-                        resultado.getString("nombre"),
-                        resultado.getString("categoria"),
-                        resultado.getDouble("precio"),
-                        resultado.getInt("stock")
-                );
-                listaMiel.add(p);
-            }
-
-            // 3. Vincular la lista a la tabla
-            tablaProductos.setItems(listaMiel);
-
-        } catch (SQLException e) {
-            System.out.println("Error al consultar: " + e.getMessage());
+            mostrarError(e.getMessage());
         }
     }
 
     @FXML
     private void onModificarClick() {
-        Connection conexion = null;
-        Statement instruccion = null;
-
         try {
-            // 1. Obtener datos de la GUI
-            String idTexto = idTextField.getText();
+            int id = Integer.parseInt(idTextField.getText());
 
-            if (idTexto.isEmpty() || idTexto.equals("ID")) {
-                System.out.println("Error: Primero selecciona un producto de la tabla.");
-                return; // Detiene la ejecución para que no truene
-            }
+            service.actualizar(
+                    id,
+                    txtNombre.getText(),
+                    cmbCategoria.getValue(),
+                    Double.parseDouble(txtPrecio.getText()),
+                    Integer.parseInt(txtStock.getText())
+            );
 
-            int id = Integer.parseInt(idTexto);
-
-            String nombre = txtNombre.getText();
-            String categoria = cmbCategoria.getValue();
-            double precio = Double.parseDouble(txtPrecio.getText());
-            int stock = Integer.parseInt(txtStock.getText());
-
-            // 2. Conectar (Usa tus credenciales)
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            conexion = DriverManager.getConnection("jdbc:mysql://localhost/miel", "root", "apples_123");
-
-            // 3. Crear SQL de actualización
-            String sql = "UPDATE productos SET "
-                    + "nombre = '" + nombre + "', "
-                    + "categoria = '" + categoria + "', "
-                    + "precio = " + precio + ", "
-                    + "stock = " + stock + " "
-                    + "WHERE id_productos = " + id;
-
-            instruccion = conexion.createStatement();
-            int filasAfectadas = instruccion.executeUpdate(sql);
-
-            if (filasAfectadas > 0) {
-                System.out.println("Producto actualizado correctamente");
-                consultarBaseDatos(); // Refresca la tabla para ver los cambios
-            }
+            cargarTabla();
 
         } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                if (instruccion != null) instruccion.close();
-                if (conexion != null) conexion.close();
-            } catch (SQLException ex) {
-                ex.printStackTrace();
-            }
+            mostrarError(e.getMessage());
         }
     }
 
     @FXML
     private void onEliminarClick() {
-        Connection conexion = null;
-        Statement instruccion = null;
-
         try {
-            String idTexto = idTextField.getText();
+            int id = Integer.parseInt(idTextField.getText());
+            service.eliminar(id);
 
-            if (idTexto.isEmpty() || idTexto.equals("ID")) {
-                System.out.println("Error: Primero selecciona un producto de la tabla.");
-                return;
-            }
-
-            int id = Integer.parseInt(idTexto);
-
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            conexion = DriverManager.getConnection("jdbc:mysql://localhost/miel", "root", "apples_123");
-
-            // SQL para borrar
-            String sql = "DELETE FROM productos WHERE id_productos = " + id;
-
-            instruccion = conexion.createStatement();
-            instruccion.executeUpdate(sql);
-
-            System.out.println("Producto eliminado");
-
-            // Limpiar campos y refrescar tabla
-            txtNombre.clear();
-            txtPrecio.clear();
-            txtStock.clear();
-            idTextField.clear();
-            consultarBaseDatos();
+            limpiarCampos();
+            cargarTabla();
 
         } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                if (instruccion != null) instruccion.close();
-                if (conexion != null) conexion.close();
-            } catch (SQLException ex) {
-                ex.printStackTrace();
-            }
+            mostrarError(e.getMessage());
         }
+    }
+
+    private void limpiarCampos() {
+        txtNombre.clear();
+        txtPrecio.clear();
+        txtStock.clear();
+        idTextField.clear();
+    }
+
+    private void mostrarError(String msg) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setContentText(msg);
+        alert.showAndWait();
     }
 
     @FXML
@@ -304,64 +199,79 @@ public class MielController {
 
     @FXML
     private void onSalirClick() {
-        System.exit(0);
+        // 1. Obtenemos la "escena" actual a través de cualquier componente (por ejemplo, el botón)
+        // 2. Obtenemos el "Stage" (la ventana) y la cerramos.
+        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Salir");
+        alert.setHeaderText("¿Estás seguro de que deseas salir?");
+        alert.setContentText("Cualquier dato no registrado se perderá.");
+
+        if (alert.showAndWait().get() == javafx.scene.control.ButtonType.OK) {
+            javafx.stage.Stage stage = (javafx.stage.Stage) mainPanel.getScene().getWindow();
+            stage.close();
+        }
     }
+
+    // Método auxiliar para alertas
+    private void mostrarAlerta(String titulo, String contenido) {
+        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+        alert.setTitle(titulo);
+        alert.setContentText(contenido);
+        alert.showAndWait();
+    }
+
+    private PdfService pdfService = new PdfService();
 
     @FXML
     private void onExportarPdfClick() {
-        String destino = "Reporte_Miel.pdf";
         try {
-            PdfWriter writer = new PdfWriter(destino);
-            PdfDocument pdf = new PdfDocument(writer);
-            Document documento = new Document(pdf);
 
-            // Título con la sintaxis correcta de iText 7
-            documento.add(new Paragraph("Reporte de Inventario - Miel y Derivados")
-                    .setBold()
-                    .setFontSize(18));
+            pdfService.generarReporteProductos(listaMiel);
 
-            documento.add(new Paragraph("Fecha: " + java.time.LocalDate.now()));
-            documento.add(new Paragraph("\n"));
-
-            // Tabla configurada al 100% del ancho del PDF
-            Table tabla = new Table(UnitValue.createPercentArray(new float[]{10, 30, 25, 15, 20}));
-            tabla.setWidth(UnitValue.createPercentValue(100));
-
-            // Cabeceras con estilo
-            tabla.addHeaderCell(new Paragraph("ID").setBold());
-            tabla.addHeaderCell(new Paragraph("Nombre").setBold());
-            tabla.addHeaderCell(new Paragraph("Categoría").setBold());
-            tabla.addHeaderCell(new Paragraph("Precio").setBold());
-            tabla.addHeaderCell(new Paragraph("Stock").setBold());
-
-            // Datos
-            for (Producto p : listaMiel) {
-                tabla.addCell(String.valueOf(p.getId()));
-                tabla.addCell(p.getNombre());
-                tabla.addCell(p.getCategoria());
-                tabla.addCell("$" + p.getPrecio());
-                tabla.addCell(String.valueOf(p.getStock()));
-            }
-
-            documento.add(tabla);
-            documento.close();
-
-            // Alerta de éxito
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setContentText("¡Reporte generado! Lo puedes encontrar en la carpeta de tu proyecto.");
-            alert.showAndWait();
+            mostrarAlerta("Éxito", "El reporte PDF de ventas ha sido generado correctamente");
 
         } catch (Exception e) {
+            e.printStackTrace();
+            mostrarAlerta("Error", "No se pudo generar el reporte.");
+        }
+    }
+
+    private ExcelService excelService = new ExcelService();
+
+    @FXML
+    private void onExportarExcelClick() {
+        try {
+
+            excelService.exportarProductos(listaMiel);
+
+            mostrarAlerta("Éxito", "El reporte Excel de ventas ha sido generado correctamente");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            mostrarAlerta("Error", "No se pudo generar el reporte.");
         }
     }
 
     @FXML
-    private void onAboutClick() {
-
+    private void onClickAboutUs() {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setContentText("Miel del Campo es una empresa distribuidora de miel y productos 100% naturales. Siempre a tu disposición.");
+        alert.showAndWait();
     }
 
     @FXML
-    private void onClickVentas(){
+    private void onClickGotoVentas() {
 
+        try {
+
+            WindowManager.switchWindow(
+                    mainPanel,
+                    "ventas-view.fxml",
+                    "Ventas"
+            );
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }

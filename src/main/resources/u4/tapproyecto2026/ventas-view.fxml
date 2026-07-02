@@ -14,7 +14,6 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-
 <BorderPane fx:id="mainPanel" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="u4.tapproyecto2026.VentaController">
    <top>
       <MenuBar fx:id="menuBar" BorderPane.alignment="CENTER">
@@ -27,6 +26,7 @@
           <Menu fx:id="reportesMenu" mnemonicParsing="false" text="Reportes">
             <items>
               <MenuItem fx:id="exportPdfMenuItem" mnemonicParsing="false" onAction="#onClickExportarPdf" text="Exportar a PDF..." />
+                  <MenuItem fx:id="exportExcelMenuItem" mnemonicParsing="false" onAction="#onClickExportarExcel" text="Exportar a Excel..." />
             </items>
           </Menu>
           <Menu fx:id="menuInventario" mnemonicParsing="false" text="Inventario">
