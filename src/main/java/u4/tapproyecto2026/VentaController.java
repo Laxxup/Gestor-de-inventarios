@@ -125,7 +125,7 @@ public class VentaController {
     @FXML
     void onClickAbout(ActionEvent event) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setContentText("Miel del Campo es una empresa distribuidora de miel y productos 100% naturales. Siempre a tu disposición.");
+        alert.setContentText("Sistema de Gestión para Inventario y Ventas de Productos Apícolas");
         alert.showAndWait();
     }
 
