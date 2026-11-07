@@ -4,7 +4,7 @@ Aplicación de escritorio desarrollada en JavaFX para administrar inventario y v
 
 ## Tecnologías
 
-- Java 17
+- Java 25 (LTS)
 - JavaFX
 - Maven
 - MySQL

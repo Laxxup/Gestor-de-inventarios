@@ -37,3 +37,14 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# Ignorar todos los archivos de Excel
+*.xlsx
+*.xls
+*.xlsm
+
+# Ignorar todos los archivos PDF
+*.pdf
+
+#logos
+logo.jpeg
