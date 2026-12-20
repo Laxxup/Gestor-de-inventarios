@@ -303,7 +303,11 @@ public class VentaController {
     }
 
     private void cargarProductos() {
-        cbProductos.setItems(FXCollections.observableArrayList(productoService.listar()));
+        try {
+            cbProductos.setItems(FXCollections.observableArrayList(productoService.listar()));
+        } catch (SQLException e) {
+            mostrarError("No se pudieron cargar los productos: " + e.getMessage());
+        }
     }
 
     private void actualizarLabels(Producto producto) {
