@@ -18,6 +18,8 @@ import u4.tapproyecto2026.service.ProductoService;
 import u4.tapproyecto2026.service.VentaService;
 import u4.tapproyecto2026.util.WindowManager;
 
+import java.sql.SQLException;
+
 public class VentaController {
 
     private final ObservableList<VentaTabla> listaVentas = FXCollections.observableArrayList();
@@ -125,16 +127,26 @@ public class VentaController {
         VentaTabla ventaSeleccionada = tablaVentas.getSelectionModel().getSelectedItem();
 
         if (ventaSeleccionada == null) {
-            mostrarAlerta("Error", "Selecciona una venta primero.");
+            mostrarError("Selecciona una venta primero.");
+            return;
+        }
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Confirmar eliminación");
+        confirm.setHeaderText("¿Eliminar venta?");
+        confirm.setContentText("Esta acción restaurará el stock del producto y no se puede deshacer.");
+
+        if (confirm.showAndWait().filter(btn -> btn == ButtonType.OK).isEmpty()) {
             return;
         }
 
         try {
             ventaService.eliminarVenta(ventaSeleccionada.getIdVenta());
+            cargarProductos();
             mostrarVentas();
+            onClickLimpiar(null);
         } catch (Exception e) {
-            e.printStackTrace();
-            mostrarAlerta("Error", "No se pudo eliminar la venta.");
+            mostrarError("No se pudo eliminar la venta: " + e.getMessage());
         }
     }
 
@@ -321,6 +333,10 @@ public class VentaController {
     }
 
     private void mostrarVentas() {
-        listaVentas.setAll(ventaService.listarVentas());
+        try {
+            listaVentas.setAll(ventaService.listarVentas());
+        } catch (SQLException e) {
+            mostrarError("No se pudieron cargar las ventas: " + e.getMessage());
+        }
     }
 }
