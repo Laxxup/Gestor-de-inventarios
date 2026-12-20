@@ -114,6 +114,8 @@ public class VentaController {
     @FXML
     void onClickAbout(ActionEvent event) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Sobre Nosotros");
+        alert.setHeaderText(null);
         alert.setContentText("Sistema de Gestión para Inventario y Ventas de Productos Apícolas");
         alert.showAndWait();
     }
@@ -142,8 +144,7 @@ public class VentaController {
             String archivo = pdfService.generarReporteVentas(listaVentas);
             mostrarAlerta("Éxito", "El reporte PDF de ventas ha sido generado correctamente:\n" + archivo);
         } catch (Exception e) {
-            e.printStackTrace();
-            mostrarAlerta("Error", "No se pudo generar el reporte.");
+            mostrarError("No se pudo generar el reporte PDF: " + e.getMessage());
         }
     }
 
@@ -153,14 +154,22 @@ public class VentaController {
             String archivo = excelService.exportarVentas(listaVentas);
             mostrarAlerta("Éxito", "El reporte Excel de ventas ha sido generado correctamente:\n" + archivo);
         } catch (Exception e) {
-            e.printStackTrace();
-            mostrarAlerta("Error", "No se pudo generar el reporte.");
+            mostrarError("No se pudo generar el reporte Excel: " + e.getMessage());
         }
     }
 
     private void mostrarAlerta(String titulo, String contenido) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle(titulo);
+        alert.setHeaderText(null);
+        alert.setContentText(contenido);
+        alert.showAndWait();
+    }
+
+    private void mostrarError(String contenido) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Error");
+        alert.setHeaderText(null);
         alert.setContentText(contenido);
         alert.showAndWait();
     }
@@ -183,16 +192,21 @@ public class VentaController {
         Producto productoSeleccionado = cbProductos.getSelectionModel().getSelectedItem();
         String cantidadTexto = cantidadField.getText();
 
-        if (productoSeleccionado == null || cantidadTexto.isEmpty()) {
-            System.out.println("Por favor, llena todos los campos.");
+        if (productoSeleccionado == null || cantidadTexto == null || cantidadTexto.isBlank()) {
+            mostrarError("Por favor, selecciona un producto e ingresa la cantidad.");
             return;
         }
 
         try {
-            int cantidad = Integer.parseInt(cantidadTexto);
+            int cantidad = Integer.parseInt(cantidadTexto.trim());
+
+            if (cantidad <= 0) {
+                mostrarError("La cantidad debe ser mayor a cero.");
+                return;
+            }
 
             if (cantidad > productoSeleccionado.getStock()) {
-                System.out.println("No hay suficiente stock.");
+                mostrarError("No hay suficiente stock disponible (stock actual: " + productoSeleccionado.getStock() + ").");
                 return;
             }
 
@@ -202,8 +216,10 @@ public class VentaController {
             mostrarVentas();
             onClickLimpiar(null);
 
+        } catch (NumberFormatException e) {
+            mostrarError("La cantidad debe ser un número entero válido.");
         } catch (Exception e) {
-            e.printStackTrace();
+            mostrarError("No se pudo registrar la venta: " + e.getMessage());
         }
     }
 
@@ -229,7 +245,7 @@ public class VentaController {
                     "Inventario"
             );
         } catch (Exception e) {
-            e.printStackTrace();
+            mostrarError("No se pudo abrir la ventana de inventario: " + e.getMessage());
         }
     }
 
@@ -288,9 +304,14 @@ public class VentaController {
 
     private void calcularTotal(double precio) {
         try {
-            if (!cantidadField.getText().isEmpty()) {
-                int cant = Integer.parseInt(cantidadField.getText());
-                labelTotal.setText(String.format("TOTAL: $%.2f", cant * precio));
+            String texto = cantidadField.getText();
+            if (texto != null && !texto.isBlank()) {
+                int cant = Integer.parseInt(texto.trim());
+                if (cant <= 0) {
+                    labelTotal.setText("TOTAL: Inválido");
+                } else {
+                    labelTotal.setText(String.format("TOTAL: $%.2f", cant * precio));
+                }
             } else {
                 labelTotal.setText("TOTAL: $0.00");
             }
